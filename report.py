@@ -17,6 +17,8 @@ INPUT = "notices.csv"
 OUTPUT = "report.html"
 SOURCE_URL = "https://www.cu.ac.kr/plaza/notice/lesson"
 SOURCE_NAME = "대구가톨릭대학교 학사공지(수업/학적)"
+REPORT_TITLE = "학사공지 주간 리포트"
+COLLECT_SCRIPT = "collect.py"
 KEYWORDS = ["장학", "취업", "마감"]
 DAYS = 7
 WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"]
@@ -166,8 +168,10 @@ def build_html(rows, total_csv, start, end):
         for i, r in enumerate(rows, 1):
             kw = " ".join(f'<span class="tag">{escape(k)}</span>' for k in r["_kw"])
             star = '<span class="star" aria-label="키워드 포함">★</span> ' if r["_kw"] else ""
+            # data-title / data-kw: 표 위 검색창·키워드 버튼이 행을 거를 때 쓰는 값
             body.append(
-                f'<tr><td class="num">{i}</td>'
+                f'<tr data-title="{escape(r.get("제목", ""))}" '
+                f'data-kw="{escape(" ".join(r["_kw"]))}"><td class="num">{i}</td>'
                 f'<td>{r["_date"]:%m/%d}({WEEKDAYS[r["_date"].weekday()]})</td>'
                 f'<td>{escape(r.get("구분", ""))}</td>'
                 f'<td>{star}<a href="{escape(r.get("링크", ""))}" target="_blank" '
@@ -179,12 +183,16 @@ def build_html(rows, total_csv, start, end):
 
     generated = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+    kw_buttons = "".join(
+        f'<button type="button" class="kw-btn" data-kw="{escape(k)}" aria-pressed="false">'
+        f'{escape(k)}</button>' for k in KEYWORDS)
+
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>학사공지 주간 리포트 · {start:%m/%d}~{end:%m/%d}</title>
+<title>{escape(REPORT_TITLE)} · {start:%m/%d}~{end:%m/%d}</title>
 <style>
   :root {{ color-scheme: light; {css_vars(COLORS_LIGHT)} }}
   @media (prefers-color-scheme: dark) {{
@@ -240,18 +248,63 @@ def build_html(rows, total_csv, start, end):
   .star {{ color: var(--series); }}
   .empty {{ text-align: center; color: var(--text2); padding: 32px; }}
   tfoot td {{ font-weight: 600; border-bottom: none; }}
+  .toolbar {{ display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+             margin: 12px 0 8px; }}
+  .search {{ flex: 1 1 240px; max-width: 360px; padding: 8px 12px; font: inherit;
+            font-size: 14px; color: var(--text); background: var(--surface);
+            border: 1px solid var(--border); border-radius: 8px; }}
+  .search:focus {{ outline: 2px solid var(--series); outline-offset: -1px; border-color: transparent; }}
+  .kw-group {{ display: flex; gap: 6px; flex-wrap: wrap; }}
+  .kw-btn {{ font: inherit; font-size: 13px; padding: 6px 14px; cursor: pointer;
+            color: var(--text); background: var(--surface);
+            border: 1px solid var(--border); border-radius: 999px; }}
+  .kw-btn:hover {{ border-color: var(--series); }}
+  .kw-btn[aria-pressed="true"] {{ background: var(--series); border-color: var(--series);
+                                  color: #fff; }}
+  .shown {{ margin-left: auto; color: var(--text2); font-size: 13px; }}
+  .shown strong {{ color: var(--text); font-variant-numeric: tabular-nums; }}
+  tr.no-match td {{ text-align: center; color: var(--text2); padding: 24px; }}
   footer {{ color: var(--text2); font-size: 13px; margin-top: 24px;
            border-top: 1px solid var(--border); padding-top: 12px; }}
   footer a {{ color: var(--text2); }}
   @media (max-width: 760px) {{
     .stats, .charts {{ grid-template-columns: 1fr; }}
   }}
+
+  /* ── 인쇄 / PDF 저장 (A4 세로) ── */
+  @page {{ size: A4 portrait; margin: 14mm 12mm; }}
+  @media print {{
+    /* 다크 모드여도 인쇄는 흰 바탕 밝은 색으로 */
+    :root {{ color-scheme: light; {css_vars(COLORS_LIGHT)} }}
+    /* 배경색·차트 색이 인쇄에서 빠지지 않도록 */
+    * {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+    body {{ background: #fff; font-size: 12px; }}
+    main {{ max-width: none; padding: 0; }}
+    /* 화면 전용 UI 숨김: 검색창·키워드 버튼, 툴팁 */
+    .toolbar, #tip {{ display: none !important; }}
+    /* 화면에서 걸어 둔 필터와 상관없이 표는 전체 행을 인쇄 */
+    #notice-table tbody tr[data-title] {{ display: table-row !important; }}
+    #notice-table tr.no-match {{ display: none !important; }}
+    /* A4 폭(약 186mm)에서도 요약 3칸, 차트 2칸 유지 */
+    .stats {{ grid-template-columns: repeat(3, 1fr) !important; gap: 8px; margin: 12px 0 8px; }}
+    .charts {{ grid-template-columns: 1fr 1fr !important; gap: 8px; margin-bottom: 8px; }}
+    .card {{ padding: 12px; }}
+    .stat .value {{ font-size: 28px; }}
+    /* 페이지 중간에서 반으로 잘리지 않게 */
+    .stat, .charts .card, table, tr, header {{ break-inside: avoid; page-break-inside: avoid; }}
+    h2 {{ break-after: avoid; page-break-after: avoid; }}
+    thead {{ display: table-header-group; }}  /* 표가 다음 장으로 넘어가면 머리글 반복 */
+    tfoot {{ display: table-row-group; }}     /* 합계는 마지막에 한 번만 */
+    th, td {{ padding: 6px; }}
+    td a {{ color: var(--text); text-decoration: none; }}
+    footer {{ margin-top: 12px; }}
+  }}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>학사공지 주간 리포트</h1>
+    <h1>{escape(REPORT_TITLE)}</h1>
     <p>{period} · 최근 {DAYS}일 · {escape(SOURCE_NAME)}</p>
   </header>
 
@@ -288,10 +341,17 @@ def build_html(rows, total_csv, start, end):
 
   <section class="card">
     <h2>상세 목록</h2>
-    <table>
+    <div class="toolbar" role="search">
+      <input type="search" id="q" class="search" placeholder="제목 검색" aria-label="제목 검색">
+      <div class="kw-group" role="group" aria-label="키워드 필터">
+        <button type="button" class="kw-btn" data-kw="" aria-pressed="true">전체</button>{kw_buttons}
+      </div>
+      <span class="shown" aria-live="polite">표시 <strong id="shown-count">{n_total}</strong> / {n_total}건</span>
+    </div>
+    <table id="notice-table">
       <caption>{period} 등록 공지 (최신순) · 제목을 누르면 원문으로 이동</caption>
       <thead><tr><th>#</th><th>날짜</th><th>구분</th><th>제목</th><th>키워드</th></tr></thead>
-      <tbody>{table_body}</tbody>
+      <tbody>{table_body}<tr class="no-match" hidden><td colspan="5">조건에 맞는 공지가 없습니다.</td></tr></tbody>
       <tfoot><tr><td colspan="5">합계 <span id="table-total">{n_total}</span>건</td></tr></tfoot>
     </table>
   </section>
@@ -314,6 +374,34 @@ def build_html(rows, total_csv, start, end):
     }});
     g.addEventListener('mouseleave', () => tip.style.opacity = 0);
   }});
+
+  // 상세 표 검색·키워드 필터 (검색어와 키워드는 함께 적용)
+  const q = document.getElementById('q');
+  const kwBtns = document.querySelectorAll('.kw-btn');
+  const rows = document.querySelectorAll('#notice-table tbody tr[data-title]');
+  const noMatch = document.querySelector('#notice-table tr.no-match');
+  const shown = document.getElementById('shown-count');
+  let activeKw = '';
+
+  function applyFilter() {{
+    const term = q.value.trim().toLowerCase();
+    let n = 0;
+    rows.forEach(tr => {{
+      const okTitle = !term || tr.dataset.title.toLowerCase().includes(term);
+      const okKw = !activeKw || tr.dataset.kw.split(' ').includes(activeKw);
+      tr.hidden = !(okTitle && okKw);
+      if (!tr.hidden) n++;
+    }});
+    shown.textContent = n;
+    noMatch.hidden = n > 0 || rows.length === 0;
+  }}
+
+  q.addEventListener('input', applyFilter);
+  kwBtns.forEach(btn => btn.addEventListener('click', () => {{
+    activeKw = btn.dataset.kw;
+    kwBtns.forEach(b => b.setAttribute('aria-pressed', b === btn));
+    applyFilter();
+  }}));
 </script>
 </body>
 </html>
@@ -330,7 +418,7 @@ def main():
     try:
         rows, total_csv = load_rows(start, end)
     except FileNotFoundError:
-        sys.exit(f"{INPUT} 가 없습니다. 먼저 python collect.py 를 실행하세요.")
+        sys.exit(f"{INPUT} 가 없습니다. 먼저 python \"{COLLECT_SCRIPT}\" 를 실행하세요.")
 
     with open(OUTPUT, "w", encoding="utf-8") as f:
         f.write(build_html(rows, total_csv, start, end))
