@@ -1,0 +1,50 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 24px;
+  font-family: "Malgun Gothic", system-ui, sans-serif;
+  background: #f4f5f7;
+  color: #1d1d1f;
+}
+
+.top { display: flex; align-items: baseline; justify-content: space-between; }
+.top h1 { margin: 0; font-size: 24px; }
+.count { margin: 0; color: #555; }
+.count strong { color: #1f6feb; font-size: 20px; }
+
+.filters { display: flex; gap: 8px; margin: 16px 0; }
+.filter {
+  padding: 6px 14px;
+  border: 1px solid #c9ccd1;
+  background: #fff;
+  cursor: pointer;
+}
+.filter.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #dcdfe4;
+  padding: 16px;
+}
+.card h2 { margin: 8px 0 4px; font-size: 16px; line-height: 1.4; }
+.meta { margin: 0; color: #777; font-size: 13px; }
+.desc { margin: 8px 0 0; font-size: 14px; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 12px;
+  background: #e8f0fe;
+  color: #1f6feb;
+}
+.card[data-category="장학"] .tag { background: #fff4e0; color: #b25e00; }
+.card[data-category="취업"] .tag { background: #e6f6ea; color: #1a7f37; }
+
+.foot { margin-top: 24px; color: #888; font-size: 12px; }

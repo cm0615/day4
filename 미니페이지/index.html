@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>학사공지 미니페이지</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>학사공지 모아보기</h1>
+    <p class="count">공지 <strong id="count">0</strong>건</p>
+  </header>
+
+  <nav class="filters" aria-label="분류 필터">
+    <button type="button" class="filter active" data-filter="all">전체</button>
+    <button type="button" class="filter" data-filter="학사">학사</button>
+    <button type="button" class="filter" data-filter="장학">장학</button>
+    <button type="button" class="filter" data-filter="취업">취업</button>
+  </nav>
+
+  <main class="cards" id="cards">
+    <article class="card" data-category="학사">
+      <span class="tag">학사</span>
+      <h2>2027학년도 1학기 특별전과 시행 안내</h2>
+      <p class="meta">2026-12-14 · 수업학적팀</p>
+      <p class="desc">신청 2027.1.6 ~ 1.12, 수업학적팀 방문 제출</p>
+    </article>
+
+    <article class="card" data-category="학사">
+      <span class="tag">학사</span>
+      <h2>2027학년도 1학기 휴학 및 복학 신청안내</h2>
+      <p class="meta">2026-12-03 · 수업학적팀</p>
+      <p class="desc">신청 2026.12.15 ~ 2027.2.26</p>
+    </article>
+
+    <article class="card" data-category="장학">
+      <span class="tag">장학</span>
+      <h2>2027학년도 1학기 교내장학금 신청 안내</h2>
+      <p class="meta">2026-12-10 · 학생지원팀</p>
+      <p class="desc">신청 2027.1.5 ~ 1.16, 학생지원포털에서 신청</p>
+    </article>
+
+    <article class="card" data-category="취업">
+      <span class="tag">취업</span>
+      <h2>2026학년도 2학기 조기취업에 따른 출석인정 신청 안내</h2>
+      <p class="meta">2026-08-19 · 수업학적팀</p>
+      <p class="desc">조기취업 학생 출석인정 신청 방법 안내</p>
+    </article>
+  </main>
+
+  <footer class="foot">연습용 미니페이지 · 일부 공지는 예시 데이터</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
