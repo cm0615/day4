@@ -1,0 +1,12 @@
+# 비밀값 (웹훅 주소 등) - 절대 커밋하지 않음
+.env
+.env.*
+
+# 실행 기록·임시 파일
+run_log.txt
+run.log
+*.tmp
+
+# 파이썬 캐시, Playwright MCP 작업 파일
+__pycache__/
+.playwright-mcp/
